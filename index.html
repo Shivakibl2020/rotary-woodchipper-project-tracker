@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wood Chipper Machine Tracker</title>
+<style>
+:root{--green:#1f6b32;--green2:#2e8b45;--brown:#7a5230;--ink:#1c241d;--muted:#5d675f;--line:#dde4dc;--bg:#f5f7f3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+header{background:var(--green);color:#fff;padding:14px 16px;border-bottom:4px solid var(--brown)}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:2px 0 0;font-size:.82rem;opacity:.9}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;min-width:0}
+h2{margin:0 0 10px;font-size:1rem;color:var(--green)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:block;font-size:.8rem;color:var(--muted)}
+input,select{width:100%;margin-top:3px;padding:10px;font:inherit;border:1px solid #bcc7bc;border-radius:8px;background:#fff;color:var(--ink);min-width:0}
+button{font:inherit;padding:10px 16px;border:1px solid var(--green);border-radius:8px;background:var(--green);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--green)}
+button.mini{padding:4px 9px;font-size:.8rem}
+button:disabled{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:1.5rem}
+.kpi span{font-size:.8rem;color:var(--muted)}
+.charts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.charts .card{margin:0}
+.charts{margin-bottom:12px}
+.bar{display:grid;grid-template-columns:minmax(70px,30%) 1fr 6em;gap:8px;align-items:center;font-size:.85rem;padding:3px 0}
+.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:14px;background:var(--green2);border-radius:0 4px 4px 0;min-width:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem;white-space:nowrap}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.75rem;color:var(--muted)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+#banner{background:#fff4d6;border:1px solid #e5c56a;border-radius:8px;padding:10px;margin-bottom:12px;font-size:.88rem}
+#msg{min-height:1.2em;font-size:.9rem;margin:8px 0 0}
+.err{color:#a3261b}
+.note{font-size:.78rem;color:var(--muted);margin:6px 0 0}
+#login{max-width:360px;margin:30px auto}
+#login label{margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wood Chipper Machine Tracker</h1>
+  <p>Sampoorna Savayava Krushi Sangha, Malavalli &middot; Rotary District 3191 &amp; 3192 Agriculture Committees &middot; RFAF &middot; Agriculture Foundation</p>
+</header>
+<main>
+  <div id="banner" hidden></div>
+
+  <form id="login" class="card" hidden>
+    <h2>Sign in</h2>
+    <label>Email<input type="email" id="email" required autocomplete="username"></label>
+    <label>Password<input type="password" id="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+    <p id="loginMsg" class="err"></p>
+  </form>
+
+  <div id="app" hidden>
+    <form id="entry" class="card">
+      <h2 id="formTitle">New daily log</h2>
+      <div class="grid">
+        <label>Date<input type="date" name="log_date" required></label>
+        <label>Farmer name<input name="farmer_name" required maxlength="100" list="farmers"></label>
+        <label>Aadhaar (last 4 digits only)<input name="aadhaar_last4" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter only the last 4 digits" autocomplete="off"></label>
+        <label>Village name<input name="village" required maxlength="100" list="villages"></label>
+        <label>Extent: acres<input type="number" name="acres" min="0" step="any" inputmode="decimal" required></label>
+        <label>Extent: guntas (0-39)<input type="number" name="guntas" min="0" max="39" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Crop<input name="crop" required maxlength="60" list="crops"></label>
+        <label>No. of hours<input type="number" name="hours" min="0.25" max="24" step="0.25" inputmode="decimal" required></label>
+        <label>Amount (&#8377;)<input type="number" name="amount" min="0" step="0.01" inputmode="decimal" required></label>
+      </div>
+      <datalist id="farmers"></datalist><datalist id="villages"></datalist><datalist id="crops"></datalist>
+      <div class="row">
+        <button id="save">Save log</button>
+        <button type="button" class="alt" id="cancel" hidden>Cancel edit</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </form>
+
+    <section class="card">
+      <h2>Filters</h2>
+      <div class="grid">
+        <label>From<input type="date" id="from"></label>
+        <label>To<input type="date" id="to"></label>
+        <label>Village<select id="fVillage"></select></label>
+        <label>Crop<select id="fCrop"></select></label>
+      </div>
+      <div class="row">
+        <button type="button" class="alt" id="clear">Clear filters</button>
+        <button type="button" class="alt" id="csv">Download Excel (CSV)</button>
+        <button type="button" class="alt" id="print">Print / Save PDF</button>
+        <button type="button" class="alt" id="logout" hidden>Sign out</button>
+      </div>
+    </section>
+
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div class="card"><h2>Machine hours by month</h2><div id="cHours"></div></div>
+      <div class="card"><h2>Amount by month</h2><div id="cAmount"></div></div>
+      <div class="card"><h2>Hours by village</h2><div id="cVillage"></div></div>
+      <div class="card"><h2>Acres by crop</h2><div id="cCrop"></div></div>
+    </div>
+
+    <section class="card">
+      <h2>Daily logs</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Date</th><th>Farmer</th><th>Aadhaar</th><th>Village</th><th class="num">Acres-Guntas</th><th>Crop</th><th class="num">Hours</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="note">Farmers are counted once per name, village and last 4 Aadhaar digits.</p>
+    </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const cfg = window.APP_CONFIG || {};
+const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+const KEY = 'woodchipper-demo';
+let db, logs = [], canEdit = true, editing = null;
+
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const rupee = n => '\u20B9' + fmt(n);
+const dmy = d => d.split('-').reverse().join('/');
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const acresGuntas = a => { const g = Math.round(a*40); return Math.floor(g/40) + '-' + String(g%40).padStart(2,'0'); };
+const sum = (a, k) => a.reduce((t, r) => t + Number(r[k]), 0);
+const clean = s => s.trim().replace(/\s+/g, ' ');
+
+/* ---------- storage ---------- */
+const demo = {
+  async list() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return logs; } },
+  put(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch {} logs = a; },
+  async save(rec, id) { const a = await this.list(); this.put(id ? a.map(r => r.id === id ? {...rec, id} : r) : [...a, {...rec, id: String(Date.now()) + Math.random()}]); },
+  async remove(id) { this.put((await this.list()).filter(r => r.id !== id)); }
+};
+const cloud = {
+  async list() {
+    const all = [];
+    for (let i = 0;; i += 1000) {   // Supabase returns at most 1000 rows per request
+      const {data, error} = await db.from('logs').select('*').order('log_date').order('id').range(i, i + 999);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 1000) return all;
+    }
+  },
+  async save(rec, id) {
+    const q = id ? db.from('logs').update(rec).eq('id', id) : db.from('logs').insert(rec);
+    const {data, error} = await q.select('id');
+    if (error) throw error;
+    if (!data.length) throw new Error('Not saved: you may not have permission.');
+  },
+  async remove(id) {
+    const {data, error} = await db.from('logs').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) throw new Error('Not deleted: you may not have permission.');
+  }
+};
+const store = () => LIVE ? cloud : demo;
+
+/* ---------- display ---------- */
+function filtered() {
+  const f = $('#from').value, t = $('#to').value, v = $('#fVillage').value, c = $('#fCrop').value;
+  return logs.filter(r => (!f || r.log_date >= f) && (!t || r.log_date <= t) &&
+    (!v || r.village.toLowerCase() === v) && (!c || r.crop.toLowerCase() === c));
+}
+// unique spellings, ignoring capital letters
+const uniq = k => [...new Map(logs.map(r => [r[k].toLowerCase(), r[k]])).entries()].sort();
+
+function options() {
+  for (const [id, k, label] of [['#fVillage','village','All villages'], ['#fCrop','crop','All crops']]) {
+    const el = $(id), cur = el.value;
+    el.innerHTML = `<option value="">${label}</option>` + uniq(k).map(([key, v]) => `<option value="${esc(key)}">${esc(v)}</option>`).join('');
+    el.value = cur; if (el.selectedIndex < 0) el.value = '';
+  }
+  const list = a => a.map(v => `<option value="${esc(v)}">`).join('');
+  $('#farmers').innerHTML = list(uniq('farmer_name').map(x => x[1]));
+  $('#villages').innerHTML = list(uniq('village').map(x => x[1]));
+  $('#crops').innerHTML = list([...new Set(['Coconut','Arecanut','Mulberry','Sugarcane','Mango','Banana','Teak', ...uniq('crop').map(x => x[1])])]);
+}
+
+function group(rows, keyFn, k) {
+  const m = new Map();
+  for (const r of rows) {
+    const [key, label] = keyFn(r), e = m.get(key) || {key, label, v: 0};
+    e.v += Number(r[k]); m.set(key, e);
+  }
+  return [...m.values()];
+}
+function chart(el, data, f) {
+  const max = Math.max(...data.map(d => d.v), 0);
+  $(el).innerHTML = data.length ? data.map(d =>
+    `<div class="bar" title="${esc(d.label)}: ${f(d.v)}"><span>${esc(d.label)}</span><span><i style="width:${max ? d.v/max*100 : 0}%"></i></span><span class="num">${f(d.v)}</span></div>`).join('')
+    : '<p class="note">No records yet.</p>';
+}
+
+function render() {
+  options();
+  const rows = filtered();
+  const farmers = new Set(rows.map(r => [r.farmer_name, r.village, r.aadhaar_last4].join('|').toLowerCase()));
+  $('#kpis').innerHTML = [
+    ['Farmers served', fmt(farmers.size)], ['Usage sessions', fmt(rows.length)],
+    ['Machine hours', fmt(sum(rows,'hours'))], ['Acres covered', fmt(sum(rows,'extent_acres'))],
+    ['Total amount', rupee(sum(rows,'amount'))]
+  ].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  const month = r => { const k = r.log_date.slice(0,7); return [k, new Date(k + '-15').toLocaleString('en-IN', {month:'short', year:'numeric'})]; };
+  const byMonth = k => group(rows, month, k).sort((a, b) => a.key.localeCompare(b.key));
+  const by = (field, k) => group(rows, r => [r[field].toLowerCase(), r[field]], k).sort((a, b) => b.v - a.v);
+  chart('#cHours', byMonth('hours'), fmt);
+  chart('#cAmount', byMonth('amount'), rupee);
+  chart('#cVillage', by('village','hours'), fmt);
+  chart('#cCrop', by('crop','extent_acres'), fmt);
+
+  $('#rows').innerHTML = [...rows].sort((a, b) => b.log_date.localeCompare(a.log_date)).map(r => `<tr>
+    <td>${dmy(r.log_date)}</td><td>${esc(r.farmer_name)}</td><td>XXXX ${esc(r.aadhaar_last4)}</td><td>${esc(r.village)}</td>
+    <td class="num">${acresGuntas(r.extent_acres)}</td><td>${esc(r.crop)}</td><td class="num">${fmt(r.hours)}</td><td class="num">${rupee(r.amount)}</td>
+    <td>${canEdit ? `<button class="mini alt" data-edit="${esc(r.id)}">Edit</button> <button class="mini alt" data-del="${esc(r.id)}">Delete</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="9">No records yet.</td></tr>';
+}
+
+async function refresh() { logs = await store().list(); render(); }
+function say(text, bad) { const m = $('#msg'); m.textContent = text; m.className = bad ? 'err' : ''; }
+
+/* ---------- actions ---------- */
+const form = $('#entry');
+function reset() {
+  editing = null; form.reset(); form.log_date.value = today(); form.log_date.max = today();
+  $('#formTitle').textContent = 'New daily log'; $('#save').textContent = 'Save log'; $('#cancel').hidden = true;
+}
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(form));
+  const extent = Math.round((Number(d.acres) + Number(d.guntas || 0)/40) * 1000) / 1000;
+  const rec = {log_date: d.log_date, farmer_name: clean(d.farmer_name), aadhaar_last4: d.aadhaar_last4,
+    village: clean(d.village), extent_acres: extent, crop: clean(d.crop), hours: Number(d.hours), amount: Number(d.amount)};
+  if (!rec.farmer_name || !rec.village || !rec.crop) return say('Please fill in name, village and crop.', true);
+  if (!(extent > 0)) return say('Extent must be more than zero.', true);
+  const same = logs.some(r => r.id !== editing && ['log_date','farmer_name','village','aadhaar_last4','crop'].every(k => String(r[k]).toLowerCase() === String(rec[k]).toLowerCase()));
+  if (same && !confirm('A log for this farmer, village, crop and date already exists. Save another one?')) return;
+  $('#save').disabled = true;
+  try { await store().save(rec, editing); reset(); say('Saved.'); await refresh(); }
+  catch (err) { say(err.message, true); }
+  $('#save').disabled = false;
+});
+$('#cancel').onclick = () => { reset(); say(''); };
+$('#rows').addEventListener('click', async e => {
+  const {edit, del} = e.target.dataset;
+  const r = logs.find(x => x.id === (edit || del));
+  if (!r) return;
+  if (edit) {
+    editing = r.id;
+    for (const k of ['log_date','farmer_name','aadhaar_last4','village','crop','hours','amount']) form[k].value = r[k];
+    const g = Math.round(r.extent_acres*40); form.acres.value = Math.floor(g/40); form.guntas.value = g%40;
+    $('#formTitle').textContent = 'Edit log'; $('#save').textContent = 'Update log'; $('#cancel').hidden = false;
+    form.scrollIntoView({behavior:'smooth'});
+  } else if (confirm(`Delete the ${dmy(r.log_date)} log for ${r.farmer_name}?`)) {
+    try { await store().remove(r.id); if (editing === r.id) reset(); say('Deleted.'); await refresh(); }
+    catch (err) { say(err.message, true); }
+  }
+});
+for (const id of ['#from','#to','#fVillage','#fCrop']) $(id).addEventListener('change', render);
+$('#clear').onclick = () => { for (const id of ['#from','#to','#fVillage','#fCrop']) $(id).value = ''; render(); };
+$('#print').onclick = () => print();
+$('#csv').onclick = () => {
+  const cell = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const lines = [['Date','Farmer','Aadhaar last 4','Village','Acres (decimal)','Acres-Guntas','Crop','Hours','Amount INR'],
+    ...filtered().map(r => [dmy(r.log_date), r.farmer_name, r.aadhaar_last4, r.village, r.extent_acres, acresGuntas(r.extent_acres), r.crop, r.hours, r.amount])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(l => l.map(cell).join(',')).join('\r\n')], {type:'text/csv'}));
+  a.download = 'woodchipper-logs-' + today() + '.csv'; a.click();
+};
+
+/* ---------- start ---------- */
+async function start() {
+  reset();
+  if (!LIVE) {
+    $('#banner').hidden = false;
+    $('#banner').textContent = 'DEMO MODE: entries are saved only in this browser and are not shared. Connect Supabase (see README) before recording real farmer data.';
+    $('#app').hidden = false; return refresh();
+  }
+  await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'; s.onload = ok; s.onerror = () => fail(new Error('Could not load. Check your internet connection.')); document.head.append(s); });
+  db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const {data} = await db.auth.getSession();
+  data.session ? enter() : ($('#login').hidden = false);
+}
+async function enter() {
+  const {data: role, error} = await db.rpc('my_role');
+  if (error || !role) { await db.auth.signOut(); $('#login').hidden = false; $('#loginMsg').textContent = error ? error.message : 'This account has not been given access.'; return; }
+  canEdit = role === 'editor'; form.hidden = !canEdit;
+  $('#login').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
+  try { await refresh(); } catch (err) { $('#banner').hidden = false; $('#banner').textContent = err.message; }
+}
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault(); $('#loginMsg').textContent = '';
+  const {error} = await db.auth.signInWithPassword({email: $('#email').value, password: $('#password').value});
+  error ? ($('#loginMsg').textContent = error.message) : (e.target.reset(), enter());
+});
+$('#logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
+start().catch(err => { $('#banner').hidden = false; $('#banner').textContent = err.message; });
+</script>
+</body>
+</html>
