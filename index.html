@@ -45,6 +45,14 @@ th{font-size:.75rem;color:var(--muted)}
 .note{font-size:.78rem;color:var(--muted);margin:6px 0 0}
 #login{max-width:360px;margin:30px auto}
 #login label{margin-bottom:10px}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:6px;position:sticky;top:0;z-index:2}
+nav a{padding:12px 18px;color:var(--green);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a.on{border-color:var(--brown)}
+.hero{height:45vh;min-height:220px;position:relative;overflow:hidden;background:#24452a}
+.hero::before{content:"";position:absolute;inset:-20px;background:url(banner.jpg) center/cover;filter:blur(16px) brightness(.65)}
+.hero img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+footer{text-align:center;font-size:.8rem;color:var(--muted);padding:18px}
+@media print{nav,.hero,button,#entry,#login{display:none!important}}
 </style>
 </head>
 <body>
@@ -52,19 +60,50 @@ th{font-size:.75rem;color:var(--muted)}
   <h1>Wood Chipper Machine Tracker</h1>
   <p>Sampoorna Savayava Krushi Sangha, Malavalli &middot; Rotary District 3191 &amp; 3192 Agriculture Committees &middot; RFAF &middot; Agriculture Foundation</p>
 </header>
+<nav><a href="#dashboard" id="tabDash">Dashboard</a><a href="#log" id="tabLog">Log Entry</a></nav>
+
+<div id="pageDash">
+  <div class="hero"><img src="banner.jpg" alt="Handover of the wood chipper to the Sampoorna Savayava Krushi Sangha, with Rotary District 3191 and 3192 Agriculture Committees"></div>
+</div>
 <main>
   <div id="banner" hidden></div>
 
-  <form id="login" class="card" hidden>
-    <h2>Sign in</h2>
-    <label>Email<input type="email" id="email" required autocomplete="username"></label>
-    <label>Password<input type="password" id="password" required autocomplete="current-password"></label>
-    <button>Sign in</button>
-    <p id="loginMsg" class="err"></p>
-  </form>
+  <section class="card">
+    <h2>Filters</h2>
+    <div class="grid">
+      <label>From<input type="date" id="from"></label>
+      <label>To<input type="date" id="to"></label>
+      <label>Village<select id="fVillage"><option value="">All villages</option></select></label>
+      <label>Crop<select id="fCrop"><option value="">All crops</option></select></label>
+    </div>
+    <div class="row">
+      <button type="button" class="alt" id="clear">Clear filters</button>
+      <button type="button" class="alt" id="print">Print / Save PDF</button>
+    </div>
+  </section>
 
-  <div id="app" hidden>
-    <form id="entry" class="card">
+  <div id="dash">
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div class="card"><h2>Machine hours by month</h2><div id="cHours"></div></div>
+      <div class="card"><h2>Amount by month</h2><div id="cAmount"></div></div>
+      <div class="card"><h2>Hours by village</h2><div id="cVillage"></div></div>
+      <div class="card"><h2>Acres by crop</h2><div id="cCrop"></div></div>
+    </div>
+  </div>
+
+  <div id="logPage" hidden>
+    <form id="login" class="card" hidden>
+      <h2>Sign in with your mobile number</h2>
+      <label>Mobile number<input type="tel" id="phone" required autocomplete="tel" placeholder="10-digit mobile number"></label>
+      <label id="otpBox" hidden>SMS code<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+      <button id="loginBtn">Send SMS code</button>
+      <button type="button" class="alt" id="changeNo" hidden>Change number</button>
+      <p id="loginMsg" class="err"></p>
+    </form>
+
+    <div id="app" hidden>
+      <form id="entry" class="card">
       <h2 id="formTitle">New daily log</h2>
       <div class="grid">
         <label>Date<input type="date" name="log_date" required></label>
@@ -84,32 +123,11 @@ th{font-size:.75rem;color:var(--muted)}
       </div>
       <p id="msg" role="status"></p>
     </form>
-
-    <section class="card">
-      <h2>Filters</h2>
-      <div class="grid">
-        <label>From<input type="date" id="from"></label>
-        <label>To<input type="date" id="to"></label>
-        <label>Village<select id="fVillage"></select></label>
-        <label>Crop<select id="fCrop"></select></label>
-      </div>
-      <div class="row">
-        <button type="button" class="alt" id="clear">Clear filters</button>
+      <div class="row" style="margin:0 0 12px">
         <button type="button" class="alt" id="csv">Download Excel (CSV)</button>
-        <button type="button" class="alt" id="print">Print / Save PDF</button>
         <button type="button" class="alt" id="logout" hidden>Sign out</button>
       </div>
-    </section>
-
-    <div class="kpis" id="kpis"></div>
-    <div class="charts">
-      <div class="card"><h2>Machine hours by month</h2><div id="cHours"></div></div>
-      <div class="card"><h2>Amount by month</h2><div id="cAmount"></div></div>
-      <div class="card"><h2>Hours by village</h2><div id="cVillage"></div></div>
-      <div class="card"><h2>Acres by crop</h2><div id="cCrop"></div></div>
-    </div>
-
-    <section class="card">
+      <section class="card">
       <h2>Daily logs</h2>
       <div class="scroll"><table>
         <thead><tr><th>Date</th><th>Farmer</th><th>Aadhaar</th><th>Village</th><th class="num">Acres-Guntas</th><th>Crop</th><th class="num">Hours</th><th class="num">Amount</th><th></th></tr></thead>
@@ -117,8 +135,10 @@ th{font-size:.75rem;color:var(--muted)}
       </table></div>
       <p class="note">Farmers are counted once per name, village and last 4 Aadhaar digits.</p>
     </section>
+    </div>
   </div>
 </main>
+<footer>A project of Rotary District 3191 &amp; 3192 Agriculture Committees, RFAF, Agriculture Foundation and Sampoorna Savayava Krushi Sangha.</footer>
 
 <script src="config.js"></script>
 <script>
@@ -126,7 +146,7 @@ const $ = s => document.querySelector(s);
 const cfg = window.APP_CONFIG || {};
 const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 const KEY = 'woodchipper-demo';
-let db, logs = [], canEdit = true, editing = null;
+let db, logs = [], canEdit = true, editing = null, signedIn = false, sentTo = '';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
@@ -177,12 +197,14 @@ function filtered() {
 // unique spellings, ignoring capital letters
 const uniq = k => [...new Map(logs.map(r => [r[k].toLowerCase(), r[k]])).entries()].sort();
 
-function options() {
-  for (const [id, k, label] of [['#fVillage','village','All villages'], ['#fCrop','crop','All crops']]) {
+function options(villages, crops) {
+  for (const [id, values, label] of [['#fVillage', villages, 'All villages'], ['#fCrop', crops, 'All crops']]) {
     const el = $(id), cur = el.value;
-    el.innerHTML = `<option value="">${label}</option>` + uniq(k).map(([key, v]) => `<option value="${esc(key)}">${esc(v)}</option>`).join('');
+    el.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option value="${esc(v.toLowerCase())}">${esc(v)}</option>`).join('');
     el.value = cur; if (el.selectedIndex < 0) el.value = '';
   }
+}
+function suggestions() {
   const list = a => a.map(v => `<option value="${esc(v)}">`).join('');
   $('#farmers').innerHTML = list(uniq('farmer_name').map(x => x[1]));
   $('#villages').innerHTML = list(uniq('village').map(x => x[1]));
@@ -204,32 +226,54 @@ function chart(el, data, f) {
     : '<p class="note">No records yet.</p>';
 }
 
-function render() {
-  options();
+// Totals only: the same shape as the public_stats() database function.
+function localStats() {
   const rows = filtered();
-  const farmers = new Set(rows.map(r => [r.farmer_name, r.village, r.aadhaar_last4].join('|').toLowerCase()));
+  const g = (keyFn, k) => group(rows, keyFn, k);
+  const byName = f => r => [r[f].toLowerCase(), r[f]];
+  const month = r => [r.log_date.slice(0,7), r.log_date.slice(0,7)];
+  return {
+    farmers: new Set(rows.map(r => [r.farmer_name, r.village, r.aadhaar_last4].join('|').toLowerCase())).size,
+    sessions: rows.length, hours: sum(rows,'hours'), acres: sum(rows,'extent_acres'), amount: sum(rows,'amount'),
+    month_hours: g(month,'hours'), month_amount: g(month,'amount'),
+    village_hours: g(byName('village'),'hours'), crop_acres: g(byName('crop'),'extent_acres'),
+    villages: uniq('village').map(x => x[1]), crops: uniq('crop').map(x => x[1])
+  };
+}
+function renderDash(s) {
+  options(s.villages, s.crops);
   $('#kpis').innerHTML = [
-    ['Farmers served', fmt(farmers.size)], ['Usage sessions', fmt(rows.length)],
-    ['Machine hours', fmt(sum(rows,'hours'))], ['Acres covered', fmt(sum(rows,'extent_acres'))],
-    ['Total amount', rupee(sum(rows,'amount'))]
+    ['Farmers served', fmt(s.farmers)], ['Usage sessions', fmt(s.sessions)],
+    ['Machine hours', fmt(s.hours)], ['Acres covered', fmt(s.acres)], ['Total amount', rupee(s.amount)]
   ].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
-
-  const month = r => { const k = r.log_date.slice(0,7); return [k, new Date(k + '-15').toLocaleString('en-IN', {month:'short', year:'numeric'})]; };
-  const byMonth = k => group(rows, month, k).sort((a, b) => a.key.localeCompare(b.key));
-  const by = (field, k) => group(rows, r => [r[field].toLowerCase(), r[field]], k).sort((a, b) => b.v - a.v);
-  chart('#cHours', byMonth('hours'), fmt);
-  chart('#cAmount', byMonth('amount'), rupee);
-  chart('#cVillage', by('village','hours'), fmt);
-  chart('#cCrop', by('crop','extent_acres'), fmt);
-
-  $('#rows').innerHTML = [...rows].sort((a, b) => b.log_date.localeCompare(a.log_date)).map(r => `<tr>
+  const months = a => [...a].sort((x, y) => x.key.localeCompare(y.key)).map(d => ({...d, label: new Date(d.key + '-15').toLocaleString('en-IN', {month:'short', year:'numeric'})}));
+  const top = a => [...a].sort((x, y) => y.v - x.v);
+  chart('#cHours', months(s.month_hours), fmt);
+  chart('#cAmount', months(s.month_amount), rupee);
+  chart('#cVillage', top(s.village_hours), fmt);
+  chart('#cCrop', top(s.crop_acres), fmt);
+}
+function renderRows() {
+  suggestions();
+  $('#rows').innerHTML = [...filtered()].sort((a, b) => b.log_date.localeCompare(a.log_date)).map(r => `<tr>
     <td>${dmy(r.log_date)}</td><td>${esc(r.farmer_name)}</td><td>XXXX ${esc(r.aadhaar_last4)}</td><td>${esc(r.village)}</td>
     <td class="num">${acresGuntas(r.extent_acres)}</td><td>${esc(r.crop)}</td><td class="num">${fmt(r.hours)}</td><td class="num">${rupee(r.amount)}</td>
     <td>${canEdit ? `<button class="mini alt" data-edit="${esc(r.id)}">Edit</button> <button class="mini alt" data-del="${esc(r.id)}">Delete</button>` : ''}</td></tr>`).join('')
     || '<tr><td colspan="9">No records yet.</td></tr>';
 }
+let seq = 0;
+async function render() {
+  const n = ++seq;
+  if (signedIn) renderRows();
+  if (!LIVE) return renderDash(localStats());
+  const {data, error} = await db.rpc('public_stats', {p_from: $('#from').value || null, p_to: $('#to').value || null,
+    p_village: $('#fVillage').value || null, p_crop: $('#fCrop').value || null});
+  if (n !== seq) return;
+  if (error) { $('#banner').hidden = false; $('#banner').textContent = error.message; return; }
+  renderDash(data);
+}
 
-async function refresh() { logs = await store().list(); render(); }
+async function refresh() { if (signedIn) logs = await store().list(); await render(); }
 function say(text, bad) { const m = $('#msg'); m.textContent = text; m.className = bad ? 'err' : ''; }
 
 /* ---------- actions ---------- */
@@ -281,32 +325,56 @@ $('#csv').onclick = () => {
   a.download = 'woodchipper-logs-' + today() + '.csv'; a.click();
 };
 
-/* ---------- start ---------- */
+/* ---------- pages and SMS sign-in ---------- */
+function page() {
+  const log = location.hash === '#log';
+  $('#pageDash').hidden = log; $('#dash').hidden = log; $('#logPage').hidden = !log;
+  $('#tabDash').classList.toggle('on', !log); $('#tabLog').classList.toggle('on', log);
+}
+addEventListener('hashchange', page);
+const toPhone = v => { let d = v.replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return '+' + d; };
+function otpStep(on) {
+  $('#otpBox').hidden = !on; $('#changeNo').hidden = !on; $('#otp').required = on; $('#phone').readOnly = on;
+  $('#loginBtn').textContent = on ? 'Verify and sign in' : 'Send SMS code';
+}
+$('#changeNo').onclick = () => { otpStep(false); $('#otp').value = ''; $('#loginMsg').textContent = ''; };
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault(); $('#loginMsg').textContent = ''; $('#loginBtn').disabled = true;
+  try {
+    if ($('#otpBox').hidden) {
+      sentTo = toPhone($('#phone').value);
+      const {error} = await db.auth.signInWithOtp({phone: sentTo});
+      if (error) throw error;
+      otpStep(true); $('#otp').focus();
+    } else {
+      const {error} = await db.auth.verifyOtp({phone: sentTo, token: $('#otp').value, type: 'sms'});
+      if (error) throw error;
+      otpStep(false); e.target.reset(); await enter();
+    }
+  } catch (err) { $('#loginMsg').textContent = err.message; }
+  $('#loginBtn').disabled = false;
+});
+$('#logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
+
 async function start() {
-  reset();
+  reset(); page();
   if (!LIVE) {
     $('#banner').hidden = false;
-    $('#banner').textContent = 'DEMO MODE: entries are saved only in this browser and are not shared. Connect Supabase (see README) before recording real farmer data.';
-    $('#app').hidden = false; return refresh();
+    $('#banner').textContent = 'DEMO MODE: SMS sign-in is not active yet. Entries are saved only in this browser and are not shared. Please do not enter real farmer data.';
+    signedIn = true; $('#app').hidden = false; return refresh();
   }
   await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'; s.onload = ok; s.onerror = () => fail(new Error('Could not load. Check your internet connection.')); document.head.append(s); });
   db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
   const {data} = await db.auth.getSession();
-  data.session ? enter() : ($('#login').hidden = false);
+  if (data.session) await enter(); else { $('#login').hidden = false; await render(); }
 }
 async function enter() {
   const {data: role, error} = await db.rpc('my_role');
-  if (error || !role) { await db.auth.signOut(); $('#login').hidden = false; $('#loginMsg').textContent = error ? error.message : 'This account has not been given access.'; return; }
-  canEdit = role === 'editor'; form.hidden = !canEdit;
+  if (error || !role) { await db.auth.signOut(); $('#login').hidden = false; $('#loginMsg').textContent = error ? error.message : 'This mobile number has not been given access.'; return render(); }
+  signedIn = true; canEdit = role === 'editor'; form.hidden = !canEdit;
   $('#login').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
   try { await refresh(); } catch (err) { $('#banner').hidden = false; $('#banner').textContent = err.message; }
 }
-$('#login').addEventListener('submit', async e => {
-  e.preventDefault(); $('#loginMsg').textContent = '';
-  const {error} = await db.auth.signInWithPassword({email: $('#email').value, password: $('#password').value});
-  error ? ($('#loginMsg').textContent = error.message) : (e.target.reset(), enter());
-});
-$('#logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
 start().catch(err => { $('#banner').hidden = false; $('#banner').textContent = err.message; });
 </script>
 </body>
