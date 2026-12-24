@@ -45,10 +45,15 @@ button:disabled{opacity:.6}
 .filters h2{font-size:1.05rem}
 .card{margin-bottom:28px;min-width:0}
 form.card{border:1px solid var(--line);border-top:4px solid var(--green);border-radius:6px;padding:20px;box-shadow:0 10px 30px -22px rgba(18,61,39,.5)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:2px solid var(--forest);border-bottom:2px solid var(--forest);margin-bottom:36px;overflow:hidden}
-.kpi{padding:18px 16px;box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
-.kpi b{display:block;font:700 2.2rem/1.15 var(--serif);color:var(--forest);font-variant-numeric:lining-nums}
-.kpi span{font-size:.85rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:36px}
+.kpi{padding:18px 16px;border:3px solid var(--c);border-radius:10px;background:var(--tint)}
+.kpi:nth-child(1){--c:#2e7d32;--tint:#eef7ee;--num:#1b5e20}
+.kpi:nth-child(2){--c:#1565c0;--tint:#ecf4fd;--num:#0d47a1}
+.kpi:nth-child(3){--c:#e65100;--tint:#fff3e9;--num:#a83a00}
+.kpi:nth-child(4){--c:#7b1fa2;--tint:#f7eefa;--num:#5e1680}
+.kpi:nth-child(5){--c:#c62828;--tint:#fdeeee;--num:#9b1c1c}
+.kpi b{display:block;font:700 2.2rem/1.15 var(--serif);color:var(--num);font-variant-numeric:lining-nums}
+.kpi span{font-size:.9rem;font-weight:500;color:var(--ink)}
 .charts{display:grid;gap:36px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .charts>div{min-width:0}
 .charts h2{border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -99,20 +104,6 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px 32px;grid-temp
 <main>
   <div id="banner" hidden></div>
 
-  <section class="filters">
-    <h2>Filter records</h2>
-    <div class="grid">
-      <label>From<input type="date" id="from"></label>
-      <label>To<input type="date" id="to"></label>
-      <label>Village<select id="fVillage"><option value="">All villages</option></select></label>
-      <label>Crop<select id="fCrop"><option value="">All crops</option></select></label>
-    </div>
-    <div class="row">
-      <button type="button" class="alt" id="clear">Clear filters</button>
-      <button type="button" class="alt" id="print">Print / Save PDF</button>
-    </div>
-  </section>
-
   <div id="dash">
     <div class="kpis" id="kpis"></div>
     <div class="charts">
@@ -136,6 +127,18 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px 32px;grid-temp
     </form>
 
     <div id="app" hidden>
+      <section class="filters">
+    <h2>Filter records</h2>
+    <div class="grid">
+      <label>From<input type="date" id="from"></label>
+      <label>To<input type="date" id="to"></label>
+      <label>Village<select id="fVillage"><option value="">All villages</option></select></label>
+      <label>Crop<select id="fCrop"><option value="">All crops</option></select></label>
+    </div>
+    <div class="row">
+      <button type="button" class="alt" id="clear">Clear filters</button>
+    </div>
+  </section>
       <form id="entry" class="card">
       <h2 id="formTitle">New daily log</h2>
       <div class="grid">
@@ -366,7 +369,6 @@ $('#rows').addEventListener('click', async e => {
 });
 for (const id of ['#from','#to','#fVillage','#fCrop']) $(id).addEventListener('change', render);
 $('#clear').onclick = () => { for (const id of ['#from','#to','#fVillage','#fCrop']) $(id).value = ''; render(); };
-$('#print').onclick = () => print();
 $('#csv').onclick = () => {
   const cell = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const lines = [['Date','Farmer','Aadhaar last 4','Village','Acres (decimal)','Acres-Guntas','Crop','Hours','Amount INR'],
@@ -382,7 +384,11 @@ function page() {
   $('#pageDash').hidden = log; $('#dash').hidden = log; $('#logPage').hidden = !log;
   $('#pageDash').hidden = log; $('#tabDash').classList.toggle('on', !log); $('#tabLog').classList.toggle('on', log);
 }
-addEventListener('hashchange', page);
+addEventListener('hashchange', () => {
+  page();
+  // the Dashboard always shows all records
+  if (location.hash !== '#log') { for (const id of ['#from','#to','#fVillage','#fCrop']) $(id).value = ''; render(); }
+});
 const BY_EMAIL = cfg.LOGIN === 'email';
 if (BY_EMAIL) {
   $('#loginTitle').textContent = 'Sign in'; $('#loginBtn').textContent = 'Sign in';
