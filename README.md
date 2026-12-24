@@ -4,7 +4,7 @@ Daily machine log and dashboard for the Sampoorna Savayava Krushi Sangha, Malava
 
 ## 1. Publish on GitHub Pages
 1. On github.com create a repository, e.g. `rotary-woodchipper-project-tracker`. On a free plan it must be **Public** for Pages. This is safe: the code holds no farmer records.
-2. **Add file > Upload files**: upload `index.html`, `config.js`, `setup.sql`, `README.md`, `banner.jpg`. Commit.
+2. **Add file > Upload files**: upload `index.html`, `config.js`, `setup.sql`, `README.md`, `banner.jpg`, `villages.js`. Commit.
 3. **Settings > Pages > Deploy from a branch > main > / (root) > Save**.
 4. In a few minutes the site is at `https://YOUR_USERNAME.github.io/rotary-woodchipper-project-tracker/`.
 

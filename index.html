@@ -109,14 +109,15 @@ footer{text-align:center;font-size:.8rem;color:var(--muted);padding:18px}
         <label>Date<input type="date" name="log_date" required></label>
         <label>Farmer name<input name="farmer_name" required maxlength="100" list="farmers"></label>
         <label>Aadhaar (last 4 digits only)<input name="aadhaar_last4" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter only the last 4 digits" autocomplete="off"></label>
-        <label>Village name<input name="village" required maxlength="100" list="villages"></label>
+        <label>Village name (Malavalli taluk)<select name="village" required></select></label>
+        <label id="otherBox" hidden>Other village name<input name="village_other" maxlength="100"></label>
         <label>Extent: acres<input type="number" name="acres" min="0" step="any" inputmode="decimal" required></label>
         <label>Extent: guntas (0-39)<input type="number" name="guntas" min="0" max="39" step="1" inputmode="numeric" placeholder="0"></label>
         <label>Crop<input name="crop" required maxlength="60" list="crops"></label>
         <label>No. of hours<input type="number" name="hours" min="0.25" max="24" step="0.25" inputmode="decimal" required></label>
         <label>Amount (&#8377;)<input type="number" name="amount" min="0" step="0.01" inputmode="decimal" required></label>
       </div>
-      <datalist id="farmers"></datalist><datalist id="villages"></datalist><datalist id="crops"></datalist>
+      <datalist id="farmers"></datalist><datalist id="crops"></datalist>
       <div class="row">
         <button id="save">Save log</button>
         <button type="button" class="alt" id="cancel" hidden>Cancel edit</button>
@@ -141,6 +142,7 @@ footer{text-align:center;font-size:.8rem;color:var(--muted);padding:18px}
 <footer>A project of Rotary District 3191 &amp; 3192 Agriculture Committees, RFAF, Agriculture Foundation and Sampoorna Savayava Krushi Sangha.</footer>
 
 <script src="config.js"></script>
+<script src="villages.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cfg = window.APP_CONFIG || {};
@@ -207,7 +209,6 @@ function options(villages, crops) {
 function suggestions() {
   const list = a => a.map(v => `<option value="${esc(v)}">`).join('');
   $('#farmers').innerHTML = list(uniq('farmer_name').map(x => x[1]));
-  $('#villages').innerHTML = list(uniq('village').map(x => x[1]));
   $('#crops').innerHTML = list([...new Set(['Coconut','Arecanut','Mulberry','Sugarcane','Mango','Banana','Teak', ...uniq('crop').map(x => x[1])])]);
 }
 
@@ -278,8 +279,12 @@ function say(text, bad) { const m = $('#msg'); m.textContent = text; m.className
 
 /* ---------- actions ---------- */
 const form = $('#entry');
+const OTHER = '__other';
+form.village.innerHTML = '<option value="">Select village</option>' + (window.VILLAGES || []).map(v => `<option>${esc(v)}</option>`).join('') + `<option value="${OTHER}">Other (type the name)</option>`;
+function otherVillage() { const on = form.village.value === OTHER; $('#otherBox').hidden = !on; form.village_other.required = on; }
+form.village.addEventListener('change', otherVillage);
 function reset() {
-  editing = null; form.reset(); form.log_date.value = today(); form.log_date.max = today();
+  editing = null; form.reset(); form.log_date.value = today(); form.log_date.max = today(); otherVillage();
   $('#formTitle').textContent = 'New daily log'; $('#save').textContent = 'Save log'; $('#cancel').hidden = true;
 }
 form.addEventListener('submit', async e => {
@@ -287,7 +292,7 @@ form.addEventListener('submit', async e => {
   const d = Object.fromEntries(new FormData(form));
   const extent = Math.round((Number(d.acres) + Number(d.guntas || 0)/40) * 1000) / 1000;
   const rec = {log_date: d.log_date, farmer_name: clean(d.farmer_name), aadhaar_last4: d.aadhaar_last4,
-    village: clean(d.village), extent_acres: extent, crop: clean(d.crop), hours: Number(d.hours), amount: Number(d.amount)};
+    village: clean(d.village === OTHER ? d.village_other : d.village), extent_acres: extent, crop: clean(d.crop), hours: Number(d.hours), amount: Number(d.amount)};
   if (!rec.farmer_name || !rec.village || !rec.crop) return say('Please fill in name, village and crop.', true);
   if (!(extent > 0)) return say('Extent must be more than zero.', true);
   const same = logs.some(r => r.id !== editing && ['log_date','farmer_name','village','aadhaar_last4','crop'].every(k => String(r[k]).toLowerCase() === String(rec[k]).toLowerCase()));
@@ -304,7 +309,9 @@ $('#rows').addEventListener('click', async e => {
   if (!r) return;
   if (edit) {
     editing = r.id;
-    for (const k of ['log_date','farmer_name','aadhaar_last4','village','crop','hours','amount']) form[k].value = r[k];
+    for (const k of ['log_date','farmer_name','aadhaar_last4','crop','hours','amount']) form[k].value = r[k];
+    const listed = (window.VILLAGES || []).includes(r.village);
+    form.village.value = listed ? r.village : OTHER; form.village_other.value = listed ? '' : r.village; otherVillage();
     const g = Math.round(r.extent_acres*40); form.acres.value = Math.floor(g/40); form.guntas.value = g%40;
     $('#formTitle').textContent = 'Edit log'; $('#save').textContent = 'Update log'; $('#cancel').hidden = false;
     form.scrollIntoView({behavior:'smooth'});
