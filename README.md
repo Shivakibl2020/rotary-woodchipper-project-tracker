@@ -21,6 +21,9 @@ It starts in **demo mode**. Use made-up names to try it.
 
 The Dashboard is public and shows totals only. Farmer records need SMS sign-in. `editor` can add, edit and delete; `viewer` can only see records.
 
+### Email sign-in (pilot)
+`config.js` has `LOGIN: "email"`. Add each person under **Authentication > Users > Add user**, add their email to `members`, and turn off **Allow new users to sign up**. Change to `"phone"` once SMS is set up.
+
 ## Rules
 - Record only the **last 4 digits** of Aadhaar. Never put the full number in any field.
 - Tell farmers what is recorded and why, and get their consent.

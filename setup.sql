@@ -1,7 +1,7 @@
 -- Wood Chipper Tracker: run once in Supabase > SQL Editor.
 
 create table public.members (
-  phone text primary key check (phone ~ '^[0-9]{11,15}$'),  -- country code + number, e.g. 919800000000
+  login text primary key check (login = lower(login) and (login ~ '^[0-9]{11,15}$' or login like '%_@_%')),  -- email, or country code + number
   role  text not null check (role in ('editor','viewer'))
 );
 
@@ -15,7 +15,7 @@ create table public.logs (
   crop          text not null check (length(trim(crop)) between 1 and 60),
   hours         numeric(5,2)  not null check (hours > 0 and hours <= 24),
   amount        numeric(10,2) not null check (amount >= 0),
-  created_by    text default (auth.jwt() ->> 'phone'),
+  created_by    text default (coalesce(nullif(auth.jwt() ->> 'phone', ''), lower(auth.jwt() ->> 'email'))),
   created_at    timestamptz not null default now()
 );
 
@@ -25,7 +25,7 @@ alter table public.logs    enable row level security;
 -- Role of the signed-in user (null if not on the members list).
 create function public.my_role() returns text
 language sql stable security definer set search_path = '' as
-$$ select role from public.members where phone = auth.jwt() ->> 'phone' $$;
+$$ select role from public.members where login = coalesce(nullif(auth.jwt() ->> 'phone', ''), lower(auth.jwt() ->> 'email')) $$;
 
 grant execute on function public.my_role() to authenticated;
 
@@ -66,13 +66,13 @@ grant execute on function public.public_stats(date, date, text, text) to anon, a
 -- Stops SMS sign-up for numbers not on the list (enable under Authentication > Hooks > Before User Created).
 create function public.allow_listed_phone(event jsonb) returns jsonb
 language sql stable security definer set search_path = '' as $$
-select case when exists (select 1 from public.members where phone = event -> 'user' ->> 'phone')
+select case when exists (select 1 from public.members where login = coalesce(nullif(event -> 'user' ->> 'phone', ''), lower(event -> 'user' ->> 'email')))
   then '{}'::jsonb
-  else jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'This mobile number has not been given access.'))
+  else jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'This account has not been given access.'))
 end $$;
 revoke execute on function public.allow_listed_phone(jsonb) from public, anon, authenticated;
 grant usage on schema public to supabase_auth_admin;
 grant execute on function public.allow_listed_phone(jsonb) to supabase_auth_admin;
 
--- Add your people (country code + number, no + or spaces):
--- insert into public.members values ('919800000000','editor'), ('919800000001','viewer');
+-- Add your people (lower-case email, or country code + number with no + or spaces):
+-- insert into public.members values ('sangha@example.com','editor'), ('919800000001','viewer');

@@ -94,8 +94,10 @@ footer{text-align:center;font-size:.8rem;color:var(--muted);padding:18px}
 
   <div id="logPage" hidden>
     <form id="login" class="card" hidden>
-      <h2>Sign in with your mobile number</h2>
-      <label>Mobile number<input type="tel" id="phone" required autocomplete="tel" placeholder="10-digit mobile number"></label>
+      <h2 id="loginTitle">Sign in with your mobile number</h2>
+      <label id="emailBox" hidden>Email<input type="email" id="email" autocomplete="username"></label>
+      <label id="passBox" hidden>Password<input type="password" id="password" autocomplete="current-password"></label>
+      <label id="phoneBox">Mobile number<input type="tel" id="phone" required autocomplete="tel" placeholder="10-digit mobile number"></label>
       <label id="otpBox" hidden>SMS code<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
       <button id="loginBtn">Send SMS code</button>
       <button type="button" class="alt" id="changeNo" hidden>Change number</button>
@@ -339,6 +341,12 @@ function page() {
   $('#tabDash').classList.toggle('on', !log); $('#tabLog').classList.toggle('on', log);
 }
 addEventListener('hashchange', page);
+const BY_EMAIL = cfg.LOGIN === 'email';
+if (BY_EMAIL) {
+  $('#loginTitle').textContent = 'Sign in'; $('#loginBtn').textContent = 'Sign in';
+  $('#emailBox').hidden = $('#passBox').hidden = false; $('#phoneBox').hidden = true;
+  $('#phone').required = false; $('#email').required = $('#password').required = true;
+}
 const toPhone = v => { let d = v.replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return '+' + d; };
 function otpStep(on) {
   $('#otpBox').hidden = !on; $('#changeNo').hidden = !on; $('#otp').required = on; $('#phone').readOnly = on;
@@ -348,7 +356,11 @@ $('#changeNo').onclick = () => { otpStep(false); $('#otp').value = ''; $('#login
 $('#login').addEventListener('submit', async e => {
   e.preventDefault(); $('#loginMsg').textContent = ''; $('#loginBtn').disabled = true;
   try {
-    if ($('#otpBox').hidden) {
+    if (BY_EMAIL) {
+      const {error} = await db.auth.signInWithPassword({email: $('#email').value.trim(), password: $('#password').value});
+      if (error) throw error;
+      e.target.reset(); await enter();
+    } else if ($('#otpBox').hidden) {
       sentTo = toPhone($('#phone').value);
       const {error} = await db.auth.signInWithOtp({phone: sentTo});
       if (error) throw error;
@@ -367,7 +379,7 @@ async function start() {
   reset(); page();
   if (!LIVE) {
     $('#banner').hidden = false;
-    $('#banner').textContent = 'DEMO MODE: SMS sign-in is not active yet. Entries are saved only in this browser and are not shared. Please do not enter real farmer data.';
+    $('#banner').textContent = 'DEMO MODE: Sign-in is not active yet. Entries are saved only in this browser and are not shared. Please do not enter real farmer data.';
     signedIn = true; $('#app').hidden = false; return refresh();
   }
   await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'; s.onload = ok; s.onerror = () => fail(new Error('Could not load. Check your internet connection.')); document.head.append(s); });
@@ -377,7 +389,7 @@ async function start() {
 }
 async function enter() {
   const {data: role, error} = await db.rpc('my_role');
-  if (error || !role) { await db.auth.signOut(); $('#login').hidden = false; $('#loginMsg').textContent = error ? error.message : 'This mobile number has not been given access.'; return render(); }
+  if (error || !role) { await db.auth.signOut(); $('#login').hidden = false; $('#loginMsg').textContent = error ? error.message : 'This account has not been given access.'; return render(); }
   signedIn = true; canEdit = role === 'editor'; form.hidden = !canEdit;
   $('#login').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
   try { await refresh(); } catch (err) { $('#banner').hidden = false; $('#banner').textContent = err.message; }
