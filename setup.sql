@@ -27,6 +27,8 @@ create function public.my_role() returns text
 language sql stable security definer set search_path = '' as
 $$ select role from public.members where phone = auth.jwt() ->> 'phone' $$;
 
+grant execute on function public.my_role() to authenticated;
+
 create policy "members read logs"  on public.logs for select to authenticated using (public.my_role() is not null);
 create policy "editors add logs"   on public.logs for insert to authenticated with check (public.my_role() = 'editor');
 create policy "editors edit logs"  on public.logs for update to authenticated using (public.my_role() = 'editor') with check (public.my_role() = 'editor');
